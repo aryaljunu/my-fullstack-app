@@ -1,0 +1,27 @@
+name: Build and Deploy Full-Stack App
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Docker & Compose
+        run: |
+          docker --version
+          docker compose version
+
+      - name: Build and restart containers
+        run: |
+          docker compose up -d --build --remove-orphans
+
+      - name: Health check via Nginx proxy
+        run: |
+          sleep 3
+          curl --fail http://localhost:8080/api/health

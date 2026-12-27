@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Full-Stack Docker App</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; margin-top: 60px; }
+    button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
+    #output { margin-top: 20px; font-weight: bold; color: #1b5e20; }
+  </style>
+</head>
+<body>
+  <h1>Frontend (Nginx) + Backend (Python)</h1>
+  <button onclick="checkBackend()">Test Backend via Nginx</button>
+  <p id="output"></p>
+
+  <script>
+    async function checkBackend() {
+      try {
+        const res = await fetch('/api/health');
+        const data = await res.json();
+        document.getElementById('output').innerText = JSON.stringify(data);
+      } catch (err) {
+        document.getElementById('output').innerText = 'Backend unreachable';
+      }
+    }
+  </script>
+</body>
+</html>
