@@ -23,5 +23,5 @@ jobs:
 
       - name: Health check via Nginx proxy
         run: |
-          sleep 3
+          sleep 8
           curl --fail http://localhost:8080/api/health
