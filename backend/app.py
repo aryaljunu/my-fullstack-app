@@ -18,7 +18,6 @@ def get_db():
             time.sleep(2)
     raise Exception("Database connection failed")
 
-# Create table on startup
 conn = get_db()
 cur = conn.cursor()
 cur.execute("CREATE TABLE IF NOT EXISTS api_logs (id SERIAL PRIMARY KEY, checked_at TIMESTAMP DEFAULT NOW());")
