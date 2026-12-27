@@ -1,7 +1,7 @@
 import os
 import time
 import psycopg2
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 
 app = Flask(__name__)
 
@@ -18,29 +18,42 @@ def get_db():
             time.sleep(2)
     raise Exception("Database connection failed")
 
+# Create messages table on startup
 conn = get_db()
 cur = conn.cursor()
-cur.execute("CREATE TABLE IF NOT EXISTS api_logs (id SERIAL PRIMARY KEY, checked_at TIMESTAMP DEFAULT NOW());")
+cur.execute("""
+    CREATE TABLE IF NOT EXISTS messages (
+        id SERIAL PRIMARY KEY,
+        content TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT NOW()
+    );
+""")
 conn.commit()
 cur.close()
 conn.close()
 
 @app.route("/health", methods=["GET"])
 def health():
+    return jsonify({"status": "ok", "database": "postgresql-connected"})
+
+@app.route("/messages", methods=["GET", "POST"])
+def messages():
     conn = get_db()
     cur = conn.cursor()
-    cur.execute("INSERT INTO api_logs DEFAULT VALUES;")
-    conn.commit()
-    cur.execute("SELECT COUNT(*) FROM api_logs;")
-    total_calls = cur.fetchone()[0]
+
+    if request.method == "POST":
+        data = request.get_json() or {}
+        content = (data.get("content") or "").strip()
+        if content:
+            cur.execute("INSERT INTO messages (content) VALUES (%s);", (content,))
+            conn.commit()
+
+    cur.execute("SELECT id, content, TO_CHAR(created_at, 'HH24:MI:SS') FROM messages ORDER BY id DESC LIMIT 10;")
+    rows = cur.fetchall()
     cur.close()
     conn.close()
-    return jsonify({
-        "status": "ok",
-        "service": "python-backend",
-        "database": "postgresql-connected",
-        "total_calls_saved": total_calls
-    })
+
+    return jsonify([{"id": r[0], "content": r[1], "time": r[2]} for r in rows])
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
